@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "audiobook-studio"
+version = "0.1.0"
+description = "Local EPUB-to-audiobook pipeline with Qwen3-TTS voice cloning, LLM direction and Audiobookshelf export"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "audiobook-studio" }]
+dependencies = [
+    "ebooklib>=0.18",
+    "beautifulsoup4>=4.12",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "httpx>=0.27",
+]
+
+[project.scripts]
+audiobook-studio = "studio.server:main"
+
+[tool.setuptools]
+packages = ["studio"]
+
+[tool.setuptools.package-data]
+studio = ["web/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

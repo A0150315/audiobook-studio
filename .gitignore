@@ -1,0 +1,32 @@
+# Runtime state: settings, uploaded books, job manifests and render artifacts.
+data/
+
+# Local Python environment.
+.venv/
+__pycache__/
+*.pyc
+
+# Private working material: pilots, upstream checkouts and GPU deployments.
+.pilot/
+e2a/
+alexandria/
+abs/
+cleaned_texts/
+
+# Raw source books; keep the directory placeholder.
+raw_epubs/*
+!raw_epubs/.gitkeep
+
+# Media libraries are bound into Audiobookshelf; keep the placeholders.
+library/audiobooks/*
+!library/audiobooks/.gitkeep
+library/podcasts/*
+!library/podcasts/.gitkeep
+
+# Alternate and user-uploaded voice seeds are private; studio-mandarin/ stays tracked.
+voice_seeds/orient-express/
+voice_seeds/custom/
+
+# Local configuration and logs.
+.env
+*.log
