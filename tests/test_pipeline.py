@@ -985,16 +985,59 @@ class DirectorTests(unittest.TestCase):
             self.assertEqual(speakers, {"波洛", "布克"})
 
 
+NEW_VOICE_PROFILES = {
+    "female-young-lively": ("female", "young", "lively"),
+    "female-young-gentle": ("female", "young", "steady"),
+    "female-young-sharp": ("female", "young", "stern"),
+    "female-adult-warm": ("female", "adult", "steady"),
+    "female-adult-lively": ("female", "adult", "lively"),
+    "female-adult-stern": ("female", "adult", "stern"),
+    "female-middle-warm": ("female", "middle", "steady"),
+    "female-middle-lively": ("female", "middle", "lively"),
+    "female-middle-stern": ("female", "middle", "stern"),
+    "female-older-kind": ("female", "older", "steady"),
+    "female-narrator-warm": ("female", "adult", "steady"),
+    "male-narrator-deep": ("male", "adult", "steady"),
+    "male-young-steady": ("male", "young", "steady"),
+    "male-young-bright": ("male", "young", "lively"),
+    "male-young-stern": ("male", "young", "stern"),
+    "male-older-gentle": ("male", "older", "steady"),
+}
+NEW_VOICE_F0 = {
+    "female-young-lively": (240, 320),
+    "female-young-gentle": (215, 275),
+    "female-young-sharp": (205, 265),
+    "female-adult-warm": (185, 245),
+    "female-adult-lively": (205, 270),
+    "female-adult-stern": (170, 225),
+    "female-middle-warm": (170, 225),
+    "female-middle-lively": (190, 260),
+    "female-middle-stern": (155, 210),
+    "female-older-kind": (160, 220),
+    "female-narrator-warm": (180, 230),
+    "male-narrator-deep": (95, 145),
+    "male-young-steady": (120, 170),
+    "male-young-bright": (130, 180),
+    "male-young-stern": (110, 155),
+    "male-older-gentle": (90, 140),
+}
+ORIGINAL_VOICE_IDS = {
+    "bouc", "attendant", "italian", "goat-faced-lady", "dubosc", "macqueen", "porter",
+    "american-passenger", "narrator", "poirot", "ratchett", "mary-debenham", "arbuthnot",
+    "mrs-hubbard", "general", "princess-dragomiroff",
+}
+
+
 class VoiceBankTests(unittest.TestCase):
-    def test_real_bank_loads_16_seeds(self) -> None:
+    def test_real_bank_loads_32_seeds(self) -> None:
         bank = voice_bank.VoiceBank(VOICE_SEEDS)
         voices = bank.list_voices()
-        self.assertEqual(len(voices), 16)
+        self.assertEqual(len(voices), 32)
         ids = [voice["id"] for voice in voices]
         self.assertEqual(len(set(ids)), len(ids))
         self.assertIn("narrator", ids)
-        self.assertEqual(sum(1 for voice in voices if voice["gender"] == "male"), 11)
-        self.assertEqual(sum(1 for voice in voices if voice["gender"] == "female"), 5)
+        self.assertEqual(sum(1 for voice in voices if voice["gender"] == "male"), 16)
+        self.assertEqual(sum(1 for voice in voices if voice["gender"] == "female"), 16)
         for voice in voices:
             self.assertIn(voice["gender"], {"male", "female", "unknown"})
             self.assertIn(voice["age_band"], {"young", "adult", "middle", "older"})
@@ -1005,6 +1048,28 @@ class VoiceBankTests(unittest.TestCase):
             self.assertEqual(voice["audio_url"], f"/api/voices/{voice['id']}/audio")
             self.assertIsNotNone(voice["wav_path"])
             self.assertTrue(Path(voice["wav_path"]).is_file())
+
+        by_id = {voice["id"]: voice for voice in voices}
+        self.assertTrue(ORIGINAL_VOICE_IDS <= set(by_id))
+        self.assertEqual(NEW_VOICE_PROFILES.keys(), NEW_VOICE_F0.keys())
+        self.assertEqual(len(NEW_VOICE_PROFILES), 16)
+        for voice_id, profile in NEW_VOICE_PROFILES.items():
+            voice = by_id[voice_id]
+            self.assertEqual(
+                (voice["gender"], voice["age_band"], voice["energy"]), profile, voice_id
+            )
+            low, high = NEW_VOICE_F0[voice_id]
+            self.assertGreaterEqual(voice["median_f0_hz"], low, voice_id)
+            self.assertLessEqual(voice["median_f0_hz"], high, voice_id)
+            with wave.open(str(voice["wav_path"]), "rb") as reader:
+                self.assertEqual(
+                    (reader.getnchannels(), reader.getsampwidth(), reader.getframerate()),
+                    (1, 2, 24000),
+                    voice_id,
+                )
+                duration = reader.getnframes() / reader.getframerate()
+            self.assertGreaterEqual(duration, 4.5, voice_id)
+            self.assertLessEqual(duration, 10.5, voice_id)
 
         narrator = bank.get_voice("narrator")
         self.assertIsNotNone(narrator)
@@ -1019,7 +1084,7 @@ class VoiceBankTests(unittest.TestCase):
         bank_dir.mkdir()
         (bank_dir / "casting.json").write_bytes((VOICE_SEEDS / "studio-mandarin" / "casting.json").read_bytes())
         bank = voice_bank.VoiceBank(root)
-        self.assertEqual(len(bank), 16)
+        self.assertEqual(len(bank), 32)
 
         wav_bytes = _wav_bytes(seconds=1.2, frequency=220.0)
         voice = bank.add_custom_voice("测试声线", wav_bytes, "你好世界", "female", "middle", "lively")
@@ -1036,7 +1101,7 @@ class VoiceBankTests(unittest.TestCase):
         self.assertEqual(wav_path.parent, (root / "custom").resolve())
 
         reloaded = voice_bank.VoiceBank(root)
-        self.assertEqual(len(reloaded), 17)
+        self.assertEqual(len(reloaded), 33)
         custom = reloaded.get_voice(voice["id"])
         self.assertIsNotNone(custom)
         self.assertEqual(custom["name"], "测试声线")
@@ -1059,7 +1124,7 @@ class VoiceBankTests(unittest.TestCase):
         bank = voice_bank.VoiceBank(bank_dir)
         voice = bank.add_custom_voice("旁支声线", _wav_bytes(), "文本", "male", "adult", "stern")
         self.assertEqual(Path(voice["wav_path"]).parent, (root / "custom").resolve())
-        self.assertEqual(len(voice_bank.VoiceBank(bank_dir)), 17)
+        self.assertEqual(len(voice_bank.VoiceBank(bank_dir)), 33)
 
 
 class AutoCastTests(unittest.TestCase):
@@ -1109,7 +1174,7 @@ class AutoCastTests(unittest.TestCase):
             chapters.append({"id": f"ch-{chapter_index:03d}", "index": chapter_index, "part": "", "title": f"第{chapter_index}章", "units": units})
         return {"schema": "studio-manifest/1", "book": {"title": "测试"}, "mode": "multi_role", "roles": roles, "chapters": chapters}
 
-    def _fifteen_role_manifest(self) -> dict:
+    def _all_role_manifest(self) -> dict:
         seeds = [voice for voice in self.bank.list_voices() if voice["id"] != "narrator"]
         roles = {}
         for index, voice in enumerate(seeds):
@@ -1128,12 +1193,12 @@ class AutoCastTests(unittest.TestCase):
         return self._manifest(roles, [role_ids[:8], role_ids[0:1] + role_ids[8:], role_ids])
 
     def test_auto_cast_zero_collisions_and_profile_match(self) -> None:
-        manifest = self._fifteen_role_manifest()
+        manifest = self._all_role_manifest()
         casting = auto_caster.auto_cast(manifest, self.bank)
         roles = manifest["roles"]
         assignments = casting["assignments"]
 
-        self.assertEqual(len(casting["roles"]), 15)
+        self.assertEqual(len(casting["roles"]), 31)
         self.assertEqual(casting["collisions"]["same_chapter"], 0)
         self.assertEqual(casting["collisions"]["adjacent_dialogue"], 0)
         self.assertEqual(assignments["narrator"], "narrator")
@@ -1146,12 +1211,52 @@ class AutoCastTests(unittest.TestCase):
             self.assertEqual(voice["age_band"], profile["age_band"])
 
         third_chapter = [unit["speaker"] for unit in manifest["chapters"][2]["units"] if unit["kind"] == "dialogue"]
-        self.assertEqual(len({assignments[speaker] for speaker in third_chapter}), 15)
-        self.assertGreater(casting["f0_spread"]["co_occurring"]["min_hz"], 0.0)
+        self.assertEqual(len({assignments[speaker] for speaker in third_chapter}), 31)
+        self.assertGreater(casting["f0_spread"]["co_occurring"]["mean_hz"], 0.0)
+        self.assertGreaterEqual(casting["f0_spread"]["co_occurring"]["min_hz"], 0.0)
         counts = [entry["unit_count"] for entry in casting["cast"]]
         self.assertEqual(counts, sorted(counts, reverse=True))
         self.assertEqual(casting["schema"], "studio-casting/1")
         self.assertEqual(casting["warnings"], [])
+
+    def test_auto_cast_multi_gender_bank_zero_collisions(self) -> None:
+        seeds = [voice for voice in self.bank.list_voices() if voice["id"] != "narrator"]
+        female = [voice for voice in seeds if voice["gender"] == "female"]
+        male = [voice for voice in seeds if voice["gender"] == "male"]
+        self.assertEqual((len(female), len(male)), (15, 16))
+
+        roles = {}
+        for index, voice in enumerate(female + male):
+            role_id = f"gender-{index:02d}"
+            roles[role_id] = {
+                "id": role_id,
+                "name": f"角色{index:02d}",
+                "aliases": [],
+                "gender": voice["gender"],
+                "age_band": voice["age_band"],
+                "energy": voice["energy"],
+                "pitch_hint": self._pitch_hint(voice["median_f0_hz"]),
+                "rationale": "测试",
+            }
+        role_ids = list(roles)
+        manifest = self._manifest(roles, [role_ids[:15], role_ids[15:], role_ids])
+        casting = auto_caster.auto_cast(manifest, self.bank)
+        assignments = casting["assignments"]
+
+        self.assertEqual(casting["collisions"]["same_chapter"], 0)
+        self.assertEqual(casting["collisions"]["adjacent_dialogue"], 0)
+        self.assertEqual(casting["warnings"], [])
+        self.assertEqual(assignments["narrator"], "narrator")
+        self.assertNotIn("narrator", {assignments[role_id] for role_id in roles})
+        for role_id, profile in roles.items():
+            voice = casting["voices"][assignments[role_id]]
+            self.assertEqual(voice["gender"], profile["gender"], role_id)
+            self.assertEqual(voice["energy"], profile["energy"], role_id)
+            self.assertEqual(voice["age_band"], profile["age_band"], role_id)
+        third_chapter = [
+            unit["speaker"] for unit in manifest["chapters"][2]["units"] if unit["kind"] == "dialogue"
+        ]
+        self.assertEqual(len({assignments[speaker] for speaker in third_chapter}), 31)
 
     def test_find_collisions_detects_bad_assignment(self) -> None:
         manifest = self._manifest(
@@ -1177,7 +1282,7 @@ class AutoCastTests(unittest.TestCase):
         self.assertEqual(clean["adjacent_dialogue"], 0)
 
     def test_override_and_narrator_selection(self) -> None:
-        manifest = self._fifteen_role_manifest()
+        manifest = self._all_role_manifest()
         role_ids = list(manifest["roles"])
         casting = auto_caster.auto_cast(manifest, self.bank, overrides={role_ids[0]: "poirot"})
         self.assertEqual(casting["assignments"][role_ids[0]], "poirot")
@@ -1194,7 +1299,7 @@ class AutoCastTests(unittest.TestCase):
         self.assertEqual(narrator_cast["collisions"]["same_chapter"], 0)
 
     def test_invalid_overrides_and_empty_bank(self) -> None:
-        manifest = self._fifteen_role_manifest()
+        manifest = self._all_role_manifest()
         role_ids = list(manifest["roles"])
         with self.assertRaises(ValueError):
             auto_caster.auto_cast(manifest, self.bank, overrides={"missing-role": "poirot"})

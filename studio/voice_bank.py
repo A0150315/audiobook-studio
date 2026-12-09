@@ -1,6 +1,6 @@
 """Voice bank built from the studio-mandarin seeds plus custom uploads.
 
-The 16 VoiceDesign seeds in ``voice_seeds/studio-mandarin/casting.json`` are
+The 32 VoiceDesign seeds in ``voice_seeds/studio-mandarin/casting.json`` are
 tagged with generic archetypes (gender, age band, energy, median F0) so the same
 bank can cast any book, not just the one the seeds were generated for.  Custom
 uploads live under ``voice_seeds/custom`` as a WAV plus a companion JSON record;

@@ -4,7 +4,7 @@
 
 本地优先的中文有声书制作台：EPUB / Markdown / TXT 进来，逐章 MP3、章节化 M4B、字幕 VTT 与可入库成品出去。文本精洗、分角、审校、选声、合成、封装全部在你的机器上完成，模型与密钥不出本机。
 
-> **English TL;DR** — A local-first Chinese audiobook studio. Drop in an EPUB/Markdown/TXT, let an LLM cast and direct it, and render a chapterized audiobook with cloned Mandarin voices through a Docker TTS engine. Two modes (multi-role radio drama / single narrator), Pass-2 goal review, 16 studio-matched Mandarin voice seeds, per-chapter checkpointing & one-click resume, per-chapter 192 kbps MP3 ZIP, chaptered M4B, VTT, and optional Audiobookshelf sync. FastAPI + vanilla-JS Web UI, 67 offline tests, MIT licensed.
+> **English TL;DR** — A local-first Chinese audiobook studio. Drop in an EPUB/Markdown/TXT, let an LLM cast and direct it, and render a chapterized audiobook with cloned Mandarin voices through a Docker TTS engine. Two modes (multi-role radio drama / single narrator), Pass-2 goal review, 32 studio-matched Mandarin voice seeds, per-chapter checkpointing & one-click resume, per-chapter 192 kbps MP3 ZIP, chaptered M4B, VTT, and optional Audiobookshelf sync. FastAPI + vanilla-JS Web UI, 68 offline tests, MIT licensed.
 
 ---
 
@@ -14,7 +14,7 @@
 - **两种演绎模式**：`多角色广播剧` 自动分角、跨章维护人物表；`单人深沉说书` 跳过分角，一条稳定声线从头讲到尾。
 - **模型自由**：自动发现本机 Pi 配置（provider / model / 鉴权），也可以指向任意 OpenAI 兼容端点（本地 Ollama、vLLM、代理服务均可）。
 - **Pass-2 Goal 审校与门禁**：第二轮按批扫清存疑句、合并角色别名、生成音色档案；若审校完全失败则自动中止渲染避免错误配音，并保留 Pass-1 章节缓存供一键续跑。
-- **16 套统一声纹**：同一录音棚规格、标准普通话、无方言的 24 kHz 参考音，按性别、年龄、能量画像匹配；支持上传 8–12 秒干声扩充声纹库。
+- **32 套统一声纹**：同一录音棚规格、标准普通话、无方言的 24 kHz 参考音，按性别、年龄、能量画像匹配；支持上传 8–12 秒干声扩充声纹库。
 - **可分享的成品**：每章 192 kbps MP3 打包 ZIP（社区分享）、章节化 128 kbps AAC M4B（整本收听）、逐句 VTT 字幕，并可自动同步到 Audiobookshelf。
 - **逐句返工**：任意一句可单独重录，任意角色可换声纹且只重录该角色，其余成品保持不变。
 - **全链路断点续跑**：Pass-1 剧本逐章缓存、GPU 逐章落盘并实时解锁单章 MP3 试听；失败/取消/重启后可在页面一键「断点续跑」，自动跳过已完成章节与无损 WAV。
@@ -32,7 +32,7 @@
 | Docker | WSL2 Ubuntu + Docker Engine，用于运行 Qwen3-TTS 容器 |
 | 可选 | Audiobookshelf（听书库）、Alexandria（默认 TTS 容器名） |
 
-> **部署边界**：开源仓库包含制作台、文本流水线、16 套声纹与离线测试。`alexandria/`、`abs/`、`e2a/` 等本机 GPU/媒体部署目录不入库（见 `.gitignore`），属于可选外部服务；缺少这些目录时，`start_studio.ps1` 会跳过对应 Docker 服务并照常启动 Web 工坊。TTS 容器名默认 `alexandria-alexandria-1`，可用 `AUDIOBOOK_TTS_CONTAINER` 覆盖。
+> **部署边界**：开源仓库包含制作台、文本流水线、32 套声纹与离线测试。`alexandria/`、`abs/`、`e2a/` 等本机 GPU/媒体部署目录不入库（见 `.gitignore`），属于可选外部服务；缺少这些目录时，`start_studio.ps1` 会跳过对应 Docker 服务并照常启动 Web 工坊。TTS 容器名默认 `alexandria-alexandria-1`，可用 `AUDIOBOOK_TTS_CONTAINER` 覆盖。
 
 ## 快速开始（3 步）
 
@@ -78,7 +78,7 @@ python -m venv .venv
 1. **解析书稿**：清洗脚注、页眉页脚、乱码与多余空白，规范化中文标点，生成章节清单。
 2. **Pass 1 分角**：逐块标注旁白与对白、推断说话人，保留原文跨度以便回查。
 3. **Pass 2 审校**：合并别名、解决未知说话人、输出角色画像；最多审校轮数可配置。
-4. **自动选声**：角色画像与 16 套声纹做匹配，抑制撞声；也可手动指定旁白或逐角色换声。
+4. **自动选声**：角色画像与 32 套声纹做匹配，抑制撞声；也可手动指定旁白或逐角色换声。
 5. **TTS 渲染**：通过 Docker 容器逐句合成，24 kHz 单声道，逐句检查点与失败重试。
 6. **质检与封装**：响度归一到 −18 dBFS、峰值限制 −1.5 dBFS，输出分章 MP3、M4B、VTT 与审计文件。
 7. **交付**：下载 ZIP / M4B / VTT，或自动同步进 Audiobookshelf 媒体库。
@@ -113,7 +113,7 @@ python -m venv .venv
    │        │                    └── Docker TTS 容器（Qwen3-TTS + clone_bridge.py）
    │        │
    │        └── script_director.py ── Pass 1 分角 + Pass 2 Goal 审校
-   │        └── auto_caster.py ────── 角色画像 × voice_bank.py（16 套声纹）
+   │        └── auto_caster.py ────── 角色画像 × voice_bank.py（32 套声纹）
    │
    └── llm_client.py ── 本机 Pi 配置 / 任意 OpenAI 兼容端点
 ```
@@ -126,14 +126,14 @@ audiobook-studio/
 │  ├─ epub_cleaner.py      EPUB / Markdown / TXT 解析与精洗
 │  ├─ script_director.py   分角与 Goal 式审校
 │  ├─ auto_caster.py       角色画像与声纹匹配
-│  ├─ voice_bank.py        声纹库（16 套 studio-mandarin）
+│  ├─ voice_bank.py        声纹库（32 套 studio-mandarin）
 │  ├─ llm_client.py        Pi 自动配置与 OpenAI 兼容客户端
 │  ├─ audio_engine.py      容器合成、响度、封装与入库
 │  ├─ clone_bridge.py      容器内 TTS 桥
 │  └─ web/                 前端页面（原生 HTML / CSS / JS）
-├─ tests/                  60 个离线单测，不需要 GPU 或网络
+├─ tests/                  68 个离线单测，不需要 GPU 或网络
 ├─ voice_seeds/
-│  └─ studio-mandarin/     16 套 24 kHz 普通话参考音与 casting.json
+│  └─ studio-mandarin/     32 套 24 kHz 普通话参考音与 casting.json
 ├─ start_studio.ps1        启动 Web 工坊与可选 Docker 服务
 ├─ stop_studio.ps1         停止服务并保留数据
 ├─ pyproject.toml
@@ -162,7 +162,7 @@ audiobook-studio/
 
 ### 声纹库
 
-`voice_seeds/studio-mandarin/` 内置 16 套参考音（同名 `.wav` + `casting.json` + `CASTING_REPORT.md`），覆盖男/女、青年/中年/年长、稳重/活泼/严厉等画像。页面里可试听、筛选、设为旁白；自定义声纹建议 8–12 秒、安静环境、24 kHz 以上单声道 WAV，参考文本须与录音逐字一致。
+`voice_seeds/studio-mandarin/` 内置 32 套参考音（同名 `.wav` + `casting.json` + `CASTING_REPORT.md`），覆盖男/女、青年/中年/年长、稳重/活泼/严厉等画像。页面里可试听、筛选、设为旁白；自定义声纹建议 8–12 秒、安静环境、24 kHz 以上单声道 WAV，参考文本须与录音逐字一致。
 
 ## 测试
 
